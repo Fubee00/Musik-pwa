@@ -3,27 +3,28 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0d0820">
+<meta name="theme-color" content="#0b0221">
 <title>Ghettoblaster</title>
 <style>
-:root{--pink:#ff4fa3;--cyan:#7fdcff;--dim:#9b92c4;--line:#2a2056;--bg:#0d0820}
+:root{--pink:#ff2a9d;--cyan:#19e6ff;--yellow:#ffd23f;--dim:#9a86c4;--line:#3a1a6e}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;background:var(--bg);color:#f6f0ff;font:16px/1.45 system-ui,-apple-system,Roboto,sans-serif}
+html,body{margin:0;height:100%;background:linear-gradient(#0b0221,#1a0541 55%,#2a0a4a);color:#f6ecff;font:16px/1.45 system-ui,-apple-system,Roboto,sans-serif}
 body{display:flex;flex-direction:column;justify-content:center;padding:max(24px,env(safe-area-inset-top)) 24px max(24px,env(safe-area-inset-bottom))}
-.sun{display:none}
-h1{font:900 26px/1.1 "Arial Black",Impact,system-ui,sans-serif;text-transform:uppercase;margin:0 0 6px;color:#fff;letter-spacing:1px}
-h1::after{content:"";display:block;width:36px;height:3px;margin-top:10px;border-radius:2px;background:var(--pink)}
-p{color:var(--dim);margin:14px 0 22px;font-size:14px}
-label{display:block;font:800 12px "Arial Black",system-ui,sans-serif;letter-spacing:2px;text-transform:uppercase;color:var(--dim);margin-bottom:8px}
-input{width:100%;height:50px;border-radius:999px;border:1.5px solid var(--line);background:#171034;color:#fff;font:inherit;padding:0 18px;outline:0}
-input:focus{border-color:var(--cyan)}
-button{width:100%;height:50px;margin-top:14px;border:0;border-radius:999px;font:800 14px system-ui,sans-serif;letter-spacing:1px;text-transform:uppercase;color:#fff;background:var(--pink)}
-button.ghost{background:none;color:var(--cyan);border:1.5px solid var(--cyan)}
+.sun{position:fixed;top:-60px;right:0;width:170px;height:170px;border-radius:50%;opacity:.5;pointer-events:none;
+ background:linear-gradient(#ffd23f,#ff7a3d 45%,#ff2a9d);
+ -webkit-mask-image:linear-gradient(#000 0 52%,#0000 52% 56%,#000 56% 64%,#0000 64% 70%,#000 70% 77%,#0000 77% 83%,#000 83% 89%,#0000 89% 94%,#000 94%)}
+h1{font:900 italic 28px/1.1 "Arial Black",Impact,system-ui,sans-serif;text-transform:uppercase;margin:0 0 6px;color:#fff;text-shadow:0 0 6px var(--pink),0 0 18px #ff2a9d88}
+p{color:var(--dim);margin:0 0 22px;font-size:14px}
+label{display:block;font:800 italic 12px "Arial Black",system-ui,sans-serif;letter-spacing:2px;text-transform:uppercase;color:var(--cyan);margin-bottom:8px}
+input{width:100%;height:50px;border-radius:999px;border:1.5px solid var(--line);background:#ffffff0f;color:#fff;font:inherit;padding:0 18px;outline:0}
+input:focus{border-color:var(--cyan);box-shadow:0 0 14px #19e6ff55}
+button{width:100%;height:50px;margin-top:14px;border:0;border-radius:999px;font:800 14px system-ui,sans-serif;letter-spacing:1px;text-transform:uppercase;color:#1a0533;background:linear-gradient(135deg,var(--yellow),var(--pink));box-shadow:0 0 18px #ff2a9d88}
+button.ghost{background:none;color:var(--cyan);border:1.5px solid var(--cyan);box-shadow:none}
 button:active{transform:scale(.97)}
 #msg{min-height:22px;margin-top:14px;font-size:14px}
 .err{color:#ff7aa8}.ok{color:var(--cyan)}
 .hint{margin-top:22px;font-size:12px;color:var(--dim)}
-.spin{display:inline-block;width:12px;height:12px;border:2px solid #7fdcff44;border-top-color:var(--cyan);border-radius:50%;animation:s .8s linear infinite;vertical-align:-2px;margin-right:6px}
+.spin{display:inline-block;width:12px;height:12px;border:2px solid #19e6ff44;border-top-color:var(--cyan);border-radius:50%;animation:s .8s linear infinite;vertical-align:-2px;margin-right:6px}
 @keyframes s{to{transform:rotate(360deg)}}
 [hidden]{display:none!important}
 </style>
