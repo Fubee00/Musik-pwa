@@ -39,6 +39,7 @@ button:active{transform:scale(.97)}
   <input id="url" type="text" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="100.x.y.z:8000">
   <button type="submit" id="go">Verbinden</button>
   <button type="button" id="force" class="ghost" hidden>Trotzdem speichern</button>
+  <button type="button" id="demo" class="ghost">Überspringen · Demo ansehen</button>
   <div class="hint">Tailscale-IP (100.x.y.z) oder MagicDNS-Name, jeweils mit Port, z. B. <b>mein-pc.tailnet-name.ts.net:8000</b>. Tailscale muss auf dem Handy laufen.</div>
 </form>
 <div id="msg"></div>
@@ -71,9 +72,11 @@ button:active{transform:scale(.97)}
   }
   $('#form').addEventListener('submit', e => { e.preventDefault(); connect($('#url').value); });
   $('#force').addEventListener('click', () => connect($('#url').value, true));
+  $('#demo').addEventListener('click', () => { location.href = 'demo.html'; });   // App ohne Server ansehen (Beispieldaten)
 
   const reset = new URLSearchParams(location.search).has('reset');
   const saved = get();
+  if (saved) $('#demo').textContent = 'Demo ansehen';
   if (saved) {   // Überspringen: Prüfung auslassen und direkt die gespeicherte Adresse öffnen
     $('#skip').hidden = false;
     $('#skip').addEventListener('click', () => { skipped = true; open(saved); });

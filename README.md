@@ -58,6 +58,10 @@ Die App merkt sich, was du hörst (`play_history` in der DB). Bewertung pro Trac
 
 Hinweis: Die App spricht unverschlüsseltes HTTP (innerhalb von Tailscale ist der Verkehr trotzdem verschlüsselt). Wer HTTPS will: `tailscale serve --bg 8000` und dann die `https://…ts.net`-Adresse eintragen.
 
+### Demo-Modus
+
+Im Einrichtungsbildschirm der App startet **Überspringen** eine Demo mit Beispieldaten ohne Server (`www/demo.html`). Sie wird aus der echten Oberfläche generiert: nach Änderungen in `static/` einmal `python3 tools/build_demo.py` ausführen und `www/demo.html` mit committen.
+
 ### Lokal bauen (optional)
 
 ```bash
