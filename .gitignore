@@ -6,3 +6,7 @@ covers/*
 !covers/.gitkeep
 library.json
 node_modules/
+
+ghettoblaster.db
+ghettoblaster.db-*
+library.json.migrated

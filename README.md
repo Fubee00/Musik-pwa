@@ -13,9 +13,35 @@ pip install -r requirements.txt
 python3 main.py            # Port 8000, mit PORT=... änderbar
 ```
 
-Der Server lauscht auf `0.0.0.0`. MP3s einfach in `songs/` legen, beim Start werden sie samt ID3-Tags eingelesen.
+Der Server lauscht auf `0.0.0.0`. Daten liegen in `ghettoblaster.db` (SQLite, wird automatisch angelegt).
 
-`AUDIO_FETCH_CMD` (optional): externer Befehl, der fehlende Tracks lokal besorgt. Platzhalter `{artist}`, `{title}`, `{target}`.
+### Musiksammlung
+
+- Lege Musik in `songs/`. **Unterordner und Symlinks werden rekursiv gefunden** (z. B. `songs/Artist/Album/Track.flac` oder ein Symlink auf eine externe Festplatte). Formate: `.mp3`, `.opus`, `.m4a`, `.flac`.
+- Titel, Artist, Album, Dauer und eingebettete Cover kommen aus den Tags (Cover landen in `covers/`). Fehlen Tags, werden sie aus der Ordnerstruktur (`Artist/Album/Track`) bzw. dem Dateinamen abgeleitet.
+- Der Scan läuft beim Start im Hintergrund und manuell über **Menü → Bibliothek synchronisieren** (`POST /api/library/scan`). Gelöschte oder nicht eingehängte Dateien werden nur als „fehlend“ markiert, Statistiken und Bewertungen bleiben erhalten.
+- Anderer Speicherort: `SONGS_DIR=/mnt/hdd/musik python3 main.py`
+
+### Umgebungsvariablen (alle optional)
+
+| Variable | Zweck |
+|---|---|
+| `SONGS_DIR`, `DB_PATH`, `PORT` | Pfade und Port |
+| `AUDIO_FETCH_CMD` | Befehl, der fehlende Tracks lokal besorgt: `tool --artist {artist} --title {title} --out {target}` |
+| `AUDIO_FETCH_HOOK` | Alternativ Python-Hook `modul:funktion` mit `f(artist, title, target_path) -> bool` |
+| `LASTFM_API_KEY` | Smart-Radio nutzt Last.fm `track.getSimilar` (echte Song-zu-Song-Ähnlichkeit). Ohne Key: Deezer Artist-Radio |
+| `GEMINI_API_KEY` (`GEMINI_MODEL`) | KI-Mix über Google Gemini |
+| `OPENAI_COMPATIBLE_URL`, `OPENAI_API_KEY`, `OPENAI_MODEL` | KI-Mix über Groq, Ollama o. Ä. (z. B. `http://localhost:11434/v1`) |
+
+Die Quelle der Audiodateien (`AUDIO_FETCH_*`) liegt in deiner Verantwortung.
+
+### Lern-Logik
+
+Die App merkt sich, was du hörst (`play_history` in der DB). Bewertung pro Track (`affinity_score`): **fertig gehört** (über 70 %) +2, **Like** +5, **Skip** (unter 20 s) −2. Daraus entstehen Stats, „On Repeat“, das personalisierte Smart-Radio und der Kontext für KI-Mixe.
+
+### API (Auswahl)
+
+`GET /api/discover`, `/api/search`, `/api/album/{id}` (Deezer, 30 Min im RAM gecacht) · `GET /api/library`, `POST /api/library/scan` · `POST /api/tracks/prepare` · `GET /stream/{track_id}` (Range) · `POST /api/feedback` · `GET /api/similar` · `POST /api/ai-playlist` · `GET /api/stats` · `GET /api/lyrics`
 
 ## Android-APK (über GitHub Actions)
 

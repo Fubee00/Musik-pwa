@@ -27,6 +27,14 @@
   <symbol id="i-down" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="m5 9 7 7 7-7"/></symbol>
   <symbol id="i-back" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="m15 5-7 7 7 7"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path fill="currentColor" d="M4 13h4v7H4zm6-9h4v16h-4zm6 5h4v11h-4z"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path fill="currentColor" d="m12 2 2.2 6.3L20.5 10l-6.3 1.8L12 18l-2.2-6.2L3.5 10l6.3-1.7zM19 15l1 2.6 2.6 1-2.6 1L19 23l-1-2.6-2.6-1 2.6-1z"/></symbol>
+  <symbol id="i-radio" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="2.2" fill="currentColor"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2"/></g></symbol>
+  <symbol id="i-sync" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.5-4M4 13a8 8 0 0 0 14.5 4"/><path d="M5.5 3v4h4M18.5 21v-4h-4"/></g></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M12 20.5C5 15 3 11.8 3 8.9A4.9 4.9 0 0 1 12 6.4a4.9 4.9 0 0 1 9 2.5c0 2.9-2 6.1-9 11.6z"/></symbol>
+  <symbol id="i-heart-f" viewBox="0 0 24 24"><path fill="currentColor" d="M12 20.5C5 15 3 11.8 3 8.9A4.9 4.9 0 0 1 12 6.4a4.9 4.9 0 0 1 9 2.5c0 2.9-2 6.1-9 11.6z"/></symbol>
   <symbol id="i-note" viewBox="0 0 24 24"><path fill="currentColor" d="M9 3v12.6A3.5 3.5 0 1 0 11 18.8V8h8V3z"/></symbol>
 </svg>
 
@@ -34,6 +42,7 @@
   <header class="brand">
     <svg viewBox="0 0 40 40" aria-hidden="true"><rect x="2" y="11" width="36" height="23" rx="4" fill="#150433" stroke="#19e6ff" stroke-width="2"/><path d="M10 11V5.5h20V11" fill="none" stroke="#19e6ff" stroke-width="2.2" stroke-linecap="round"/><circle cx="11.5" cy="22.5" r="6" fill="none" stroke="#ff2a9d" stroke-width="2"/><circle cx="28.5" cy="22.5" r="6" fill="none" stroke="#ff2a9d" stroke-width="2"/><circle cx="11.5" cy="22.5" r="2" fill="#ffd23f"/><circle cx="28.5" cy="22.5" r="2" fill="#ffd23f"/><rect x="16.5" y="17" width="7" height="5" rx="1" fill="#ffd23f"/></svg>
     <b>Ghettoblaster</b><i class="led"></i>
+    <button id="menu-btn" class="menu-btn" aria-label="Menü öffnen"><svg class="ic"><use href="#i-menu"/></svg></button>
   </header>
   <section id="tab-discover" class="tab active"><div id="discover-view"></div></section>
 
@@ -43,7 +52,7 @@
       <svg class="ic"><use href="#i-search"/></svg>
       <input id="search-input" type="search" placeholder="Was möchtest du hören?" autocomplete="off">
     </div>
-    <div id="search-results" class="list"></div>
+    <div id="search-results"></div>
   </section>
 
   <section id="tab-library" class="tab">
@@ -85,7 +94,10 @@
     <div id="lyrics-body" class="lyr" aria-live="polite"></div>
   </div>
   <canvas id="eq" width="360" height="34"></canvas>
-  <div class="f-lcd"><div id="f-title"></div><div id="f-artist"></div></div>
+  <div class="f-lcd">
+    <div class="f-text"><div id="f-title"></div><div id="f-artist"></div></div>
+    <button id="f-like" class="ctl like" aria-label="Gefällt mir" aria-pressed="false"><svg class="ic"><use href="#i-heart"/></svg></button>
+  </div>
   <div class="f-seek">
     <input id="f-seek" type="range" min="0" max="1000" value="0">
     <div class="times"><span id="f-cur">0:00</span><span id="f-dur">0:00</span></div>
@@ -97,6 +109,25 @@
     <button id="f-next" class="ctl" aria-label="Weiter"><svg class="ic big"><use href="#i-next"/></svg></button>
     <button id="f-lyrics" class="ctl" aria-label="Lyrics ein/aus" aria-pressed="false"><svg class="ic"><use href="#i-lyrics"/></svg></button>
   </div>
+</div>
+
+<!-- Menü (Slide-out) -->
+<div id="drawer" hidden>
+  <div class="scrim" id="drawer-scrim"></div>
+  <aside class="dpanel" role="dialog" aria-label="Menü">
+    <div class="dhead"><b>Menü</b><button id="drawer-close" class="ctl" aria-label="Menü schließen"><svg class="ic"><use href="#i-close"/></svg></button></div>
+    <button class="ditem" id="m-stats"><svg class="ic"><use href="#i-chart"/></svg><span>Stats &amp; Wrapped</span></button>
+    <button class="ditem" id="m-ai"><svg class="ic"><use href="#i-spark"/></svg><span>KI-Mix erstellen</span></button>
+    <div class="ditem" id="m-radio-row"><svg class="ic"><use href="#i-radio"/></svg><span>Smart-Radio Autoplay</span>
+      <button id="m-radio" class="switch" role="switch" aria-checked="false" aria-label="Smart-Radio Autoplay"><i></i></button></div>
+    <button class="ditem" id="m-sync"><svg class="ic"><use href="#i-sync"/></svg><span id="m-sync-t">Bibliothek synchronisieren</span></button>
+  </aside>
+</div>
+
+<!-- Unterseiten (Stats, KI-Mix) -->
+<div id="sheet" hidden>
+  <div class="sheet-head"><button id="sheet-close" class="ctl" aria-label="Zurück"><svg class="ic"><use href="#i-back"/></svg></button><b id="sheet-title"></b></div>
+  <div id="sheet-body"></div>
 </div>
 
 <nav id="tabs">
