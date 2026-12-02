@@ -39,11 +39,29 @@ jobs:
       - name: Capacitor synchronisieren
         run: npx cap sync android
 
+      - name: Festen Signierschlüssel einrichten (falls Secret vorhanden)
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/ghettoblaster.keystore"
+            echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/ghettoblaster.keystore" >> "$GITHUB_ENV"
+            echo "SIGNING=fester Schlüssel" >> "$GITHUB_ENV"
+          else
+            echo "::warning::Secret ANDROID_KEYSTORE_B64 fehlt: APK wird mit zufälligem Debug-Key signiert, Updates über die alte App sind dann nicht möglich."
+            echo "SIGNING=zufälliger Debug-Key (kein Update möglich)" >> "$GITHUB_ENV"
+          fi
+
       - name: Debug-APK bauen
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+          ./gradlew assembleDebug --no-daemon -PappVersionCode=${{ github.run_number }}
+
+      - name: Signatur anzeigen
+        run: |
+          AS=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner
+          "$AS" verify --print-certs android/app/build/outputs/apk/debug/app-debug.apk | grep -E "SHA-256|Signer #1 certificate DN"
 
       - name: APK hochladen
         uses: actions/upload-artifact@v4
@@ -60,5 +78,5 @@ jobs:
           gh release delete latest --yes --cleanup-tag || true
           gh release create latest ghettoblaster.apk \
             --title "Ghettoblaster (neuester Build)" \
-            --notes "Debug-APK, gebaut aus ${GITHUB_SHA::7}. Direkt auf dem Handy herunterladen und installieren." \
+            --notes "Debug-APK, gebaut aus ${GITHUB_SHA::7}, Build #${{ github.run_number }}. Signatur: ${SIGNING}. Direkt auf dem Handy herunterladen und installieren." \
             --target "$GITHUB_SHA"

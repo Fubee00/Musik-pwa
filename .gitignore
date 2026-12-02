@@ -10,3 +10,5 @@ node_modules/
 ghettoblaster.db
 ghettoblaster.db-*
 library.json.migrated
+*.keystore
+*.jks
