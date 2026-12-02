@@ -1,0 +1,203 @@
+const $ = s => document.querySelector(s);
+const audio = $('#audio');
+const BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = s => { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+const api = async (url, opt) => {
+  const r = await fetch(url, opt);
+  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail || r.statusText);
+  return r.json();
+};
+const toast = msg => {
+  const t = Object.assign(document.createElement('div'), { className: 'toast', textContent: msg });
+  document.body.append(t); setTimeout(() => t.remove(), 4000);
+};
+
+let queue = [], qi = -1, current = null, lyrics = [], lyricIdx = -1, libCache = [], preparing = 0;
+
+/* ---------- Tabs ---------- */
+document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('#tabs button,.tab').forEach(e => e.classList.remove('active'));
+  b.classList.add('active'); $('#tab-' + b.dataset.tab).classList.add('active');
+  if (b.dataset.tab === 'library') loadLibrary();
+});
+
+/* ---------- Render-Helfer ---------- */
+const trackRow = (t, i) => `<div class="item" data-i="${i}">
+  <img loading="lazy" src="${esc(t.cover_url || t.cover || BLANK)}" alt="">
+  <div class="m"><div class="t">${esc(t.title)}</div><div class="a">${esc(t.artist)}${t.album ? ' · ' + esc(t.album) : ''}</div></div>
+  <div class="d">${t.stream_url ? '●' : ''} ${t.duration ? fmt(t.duration) : ''}</div></div>`;
+
+function bindList(el, tracks) {
+  el.onclick = e => { const r = e.target.closest('.item'); if (r) play(tracks, +r.dataset.i); };
+}
+
+/* ---------- Entdecken ---------- */
+let discoverCache = null;
+async function loadDiscover() {
+  const v = $('#discover-view');
+  v.innerHTML = '<div class="empty">Lade…</div>';
+  try {
+    discoverCache = discoverCache || await api('/api/discover');
+    const d = discoverCache;
+    v.innerHTML = `<h1>Entdecken</h1><h2>Neuerscheinungen</h2>
+      <div class="hscroll" id="rel">${d.releases.map(a => `<div class="card" data-id="${a.id}"><img loading="lazy" src="${esc(a.cover_url)}" alt=""><div class="t">${esc(a.title)}</div><div class="a">${esc(a.artist)}</div></div>`).join('')}</div>
+      <h2>Charts</h2>
+      <div class="hscroll" id="chart">${d.charts.map((t, i) => `<div class="card" data-i="${i}"><img loading="lazy" src="${esc(t.cover_url)}" alt=""><div class="t">${esc(t.title)}</div><div class="a">${esc(t.artist)}</div></div>`).join('')}</div>`;
+    $('#rel').onclick = e => { const c = e.target.closest('.card'); if (c) openAlbum(c.dataset.id); };
+    $('#chart').onclick = e => { const c = e.target.closest('.card'); if (c) play(d.charts, +c.dataset.i); };
+  } catch (e) { v.innerHTML = `<div class="empty">Fehler: ${esc(e.message)}</div>`; }
+}
+async function openAlbum(id) {
+  const v = $('#discover-view');
+  v.innerHTML = '<div class="empty">Lade…</div>';
+  try {
+    const a = await api('/api/album/' + id);
+    v.innerHTML = `<button class="back">← Zurück</button>
+      <div class="album-head"><img src="${esc(a.cover_url)}" alt=""><div><h1>${esc(a.title)}</h1><div class="a" style="color:var(--dim)">${esc(a.artist)} ${a.year ? '· ' + a.year : ''}</div></div></div>
+      <div class="list" id="album-list">${a.tracks.map(trackRow).join('')}</div>`;
+    v.querySelector('.back').onclick = loadDiscover;
+    bindList($('#album-list'), a.tracks);
+  } catch (e) { toast(e.message); loadDiscover(); }
+}
+
+/* ---------- Suche ---------- */
+let st;
+$('#search-input').oninput = e => {
+  clearTimeout(st);
+  const q = e.target.value.trim();
+  if (!q) { $('#search-results').innerHTML = ''; return; }
+  st = setTimeout(async () => {
+    try {
+      const { results } = await api('/api/search?q=' + encodeURIComponent(q));
+      $('#search-results').innerHTML = results.length ? results.map(trackRow).join('') : '<div class="empty">Nichts gefunden</div>';
+      bindList($('#search-results'), results);
+    } catch (err) { toast(err.message); }
+  }, 350);
+};
+
+/* ---------- Bibliothek ---------- */
+async function loadLibrary() {
+  try { libCache = (await api('/api/library')).tracks; renderLib(); } catch (e) { toast(e.message); }
+}
+function renderLib() {
+  const q = $('#lib-filter').value.toLowerCase();
+  const list = libCache.filter(t => `${t.title} ${t.artist} ${t.album}`.toLowerCase().includes(q));
+  $('#lib-list').innerHTML = list.length ? list.map(trackRow).join('') : '<div class="empty">Keine lokalen Tracks. Leg MP3s in ./songs/ oder spiel was aus Entdecken/Suche ab.</div>';
+  bindList($('#lib-list'), list);
+}
+$('#lib-filter').oninput = renderLib;
+$('#shuffle-btn').onclick = () => {
+  if (!libCache.length) return;
+  const s = [...libCache].sort(() => Math.random() - .5);
+  play(s, 0);
+};
+
+/* ---------- Player ---------- */
+async function play(tracks, i) {
+  queue = tracks; qi = i;
+  const t = tracks[i];
+  const mine = ++preparing;
+  current = t;
+  updateUI(t);
+  let url = t.stream_url;
+  if (!url) {
+    $('#loading').hidden = false;
+    try {
+      const r = await api('/api/tracks/prepare', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title: t.title, artist: t.artist, album: t.album || '', cover_url: t.cover_url || '' }) });
+      if (mine !== preparing) return;            // inzwischen anderer Track gewählt
+      if (r.status !== 'ready') { toast(r.message || 'Track nicht verfügbar'); $('#loading').hidden = true; return; }
+      url = t.stream_url = r.stream_url; t.localId = r.id;
+    } catch (e) { if (mine === preparing) { toast(e.message); $('#loading').hidden = true; } return; }
+    $('#loading').hidden = true;
+  }
+  audio.src = url;
+  try { await audio.play(); } catch (e) { /* Autoplay-Block */ }
+  loadLyrics(t);
+}
+function updateUI(t) {
+  $('#p-title').textContent = t.title; $('#p-artist').textContent = t.artist;
+  $('#p-cover').src = t.cover_url || t.cover || BLANK;
+  $('#lyrics-title').textContent = `${t.title} – ${t.artist}`;
+  document.title = `${t.title} · ${t.artist}`;
+  if ('mediaSession' in navigator) {
+    const art = t.cover_url || t.cover;
+    navigator.mediaSession.metadata = new MediaMetadata({ title: t.title, artist: t.artist, album: t.album || '',
+      artwork: art ? [{ src: new URL(art, location.href).href, sizes: '512x512' }] : [] });
+  }
+}
+const next = () => { if (qi + 1 < queue.length) play(queue, qi + 1); };
+const prev = () => { if (audio.currentTime > 3 || qi <= 0) audio.currentTime = 0; else play(queue, qi - 1); };
+$('#p-next').onclick = next; $('#p-prev').onclick = prev;
+$('#p-play').onclick = () => audio.paused ? audio.play() : audio.pause();
+audio.onplay = audio.onpause = () => {
+  $('#p-play').textContent = audio.paused ? '▶' : '⏸';
+  if ('mediaSession' in navigator) navigator.mediaSession.playbackState = audio.paused ? 'paused' : 'playing';
+};
+let counted = false;
+audio.onloadstart = () => counted = false;
+audio.onended = next;
+audio.ontimeupdate = () => {
+  const d = audio.duration || 0;
+  $('#p-cur').textContent = fmt(audio.currentTime); $('#p-dur').textContent = fmt(d);
+  if (d && !seeking) $('#p-seek').value = audio.currentTime / d * 1000;
+  if (!counted && audio.currentTime > 30 && current?.stream_url) {      // zählt als "gespielt"
+    counted = true;
+    const id = current.id && current.filename ? current.id : current.localId;
+    if (id) fetch(`/api/tracks/${id}/played`, { method: 'POST' }).catch(() => {});
+  }
+  highlightLyric();
+  if ('mediaSession' in navigator && d && navigator.mediaSession.setPositionState)
+    try { navigator.mediaSession.setPositionState({ duration: d, position: audio.currentTime, playbackRate: audio.playbackRate }); } catch (e) {}
+};
+let seeking = false;
+$('#p-seek').oninput = e => { seeking = true; $('#p-cur').textContent = fmt(e.target.value / 1000 * audio.duration); };
+$('#p-seek').onchange = e => { if (audio.duration) audio.currentTime = e.target.value / 1000 * audio.duration; seeking = false; };
+if ('mediaSession' in navigator) {
+  const ms = navigator.mediaSession;
+  ms.setActionHandler('play', () => audio.play());
+  ms.setActionHandler('pause', () => audio.pause());
+  ms.setActionHandler('previoustrack', prev);
+  ms.setActionHandler('nexttrack', next);
+  ms.setActionHandler('seekto', e => { audio.currentTime = e.seekTime; });
+  ms.setActionHandler('seekbackward', e => { audio.currentTime -= e.seekOffset || 10; });
+  ms.setActionHandler('seekforward', e => { audio.currentTime += e.seekOffset || 10; });
+}
+
+/* ---------- Lyrics ---------- */
+async function loadLyrics(t) {
+  lyrics = []; lyricIdx = -1;
+  $('#lyrics-body').innerHTML = '<p>Lade Lyrics…</p>'; $('#lyrics-body').className = '';
+  try {
+    const p = new URLSearchParams({ artist: t.artist, title: t.title, album: t.album || '' });
+    if (t.duration) p.set('duration', Math.round(t.duration));
+    const d = await api('/api/lyrics?' + p);
+    if (current !== t) return;
+    if (d.synced.length) {
+      lyrics = d.synced;
+      $('#lyrics-body').innerHTML = d.synced.map((l, i) => `<p data-i="${i}">${esc(l.text) || '♪'}</p>`).join('');
+    } else if (d.plain) {
+      $('#lyrics-body').className = 'plain';
+      $('#lyrics-body').innerHTML = d.plain.split('\n').map(l => `<p>${esc(l) || '&nbsp;'}</p>`).join('');
+    } else $('#lyrics-body').innerHTML = '<p>Keine Lyrics gefunden.</p>';
+  } catch (e) { $('#lyrics-body').innerHTML = `<p>Lyrics-Fehler: ${esc(e.message)}</p>`; }
+}
+function highlightLyric() {
+  if (!lyrics.length || $('#lyrics-panel').hidden) return;
+  let i = -1;
+  for (let k = 0; k < lyrics.length && lyrics[k].t <= audio.currentTime + 0.2; k++) i = k;
+  if (i === lyricIdx) return;
+  lyricIdx = i;
+  const body = $('#lyrics-body');
+  body.querySelector('.on')?.classList.remove('on');
+  const el = body.querySelector(`[data-i="${i}"]`);
+  if (el) { el.classList.add('on'); el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+}
+$('#lyrics-body').onclick = e => { const p = e.target.closest('[data-i]'); if (p && lyrics[p.dataset.i]) audio.currentTime = lyrics[p.dataset.i].t; };
+$('#p-lyrics').onclick = () => { const p = $('#lyrics-panel'); p.hidden = !p.hidden; lyricIdx = -1; highlightLyric(); };
+$('#lyrics-close').onclick = () => $('#lyrics-panel').hidden = true;
+
+/* ---------- Start ---------- */
+loadDiscover();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});

@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+songs/*
+!songs/.gitkeep
+covers/*
+!covers/.gitkeep
+library.json

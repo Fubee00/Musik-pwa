@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0d0c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<link rel="icon" href="/icon-192.png">
+<link rel="stylesheet" href="/style.css">
+<title>Meine Musik</title>
+</head>
+<body>
+<main id="main">
+  <section id="tab-discover" class="tab active">
+    <div id="discover-view"></div>
+  </section>
+  <section id="tab-search" class="tab">
+    <input id="search-input" type="search" placeholder="Songs, Artists, Alben suchen…" autocomplete="off">
+    <div id="search-results" class="list"></div>
+  </section>
+  <section id="tab-library" class="tab">
+    <div class="row">
+      <input id="lib-filter" type="search" placeholder="Bibliothek filtern…" autocomplete="off">
+      <button id="shuffle-btn" class="pill">🔀 Shuffle</button>
+    </div>
+    <div id="lib-list" class="list"></div>
+  </section>
+</main>
+
+<div id="lyrics-panel" hidden>
+  <div class="lyrics-head"><b id="lyrics-title"></b><button id="lyrics-close" class="icon">✕</button></div>
+  <div id="lyrics-body"></div>
+</div>
+
+<div id="player">
+  <div id="loading" hidden><span class="spinner"></span> Track wird vorbereitet…</div>
+  <div class="p-top">
+    <img id="p-cover" alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">
+    <div class="p-meta"><div id="p-title">Nichts ausgewählt</div><div id="p-artist"></div></div>
+    <button id="p-lyrics" class="icon" title="Lyrics">🎤</button>
+    <button id="p-prev" class="icon">⏮</button>
+    <button id="p-play" class="icon big">▶</button>
+    <button id="p-next" class="icon">⏭</button>
+  </div>
+  <div class="p-bar"><span id="p-cur">0:00</span><input id="p-seek" type="range" min="0" max="1000" value="0"><span id="p-dur">0:00</span></div>
+</div>
+
+<nav id="tabs">
+  <button data-tab="discover" class="active"><i>🧭</i>Entdecken</button>
+  <button data-tab="search"><i>🔍</i>Suche</button>
+  <button data-tab="library"><i>🎵</i>Bibliothek</button>
+</nav>
+<audio id="audio" preload="metadata"></audio>
+<script src="/app.js"></script>
+</body>
+</html>
