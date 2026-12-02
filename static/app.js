@@ -12,27 +12,34 @@ const toast = msg => {
   const t = Object.assign(document.createElement('div'), { className: 'toast', textContent: msg });
   document.body.append(t); setTimeout(() => t.remove(), 4000);
 };
+const icon = (id, cls = '') => `<svg class="ic ${cls}"><use href="#i-${id}"/></svg>`;
 
-let queue = [], qi = -1, current = null, lyrics = [], lyricIdx = -1, libCache = [], preparing = 0;
+let queue = [], qi = -1, current = null, lyrics = [], lyricIdx = -1, preparing = 0;
+let libCache = [], sortMode = 'az';
 
 /* ---------- Tabs ---------- */
 document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => {
   document.querySelectorAll('#tabs button,.tab').forEach(e => e.classList.remove('active'));
   b.classList.add('active'); $('#tab-' + b.dataset.tab).classList.add('active');
   if (b.dataset.tab === 'library') loadLibrary();
+  scrollTo(0, 0);
 });
 
 /* ---------- Render-Helfer ---------- */
-const trackRow = (t, i) => `<div class="item" data-i="${i}">
-  <img loading="lazy" src="${esc(t.cover_url || t.cover || BLANK)}" alt="">
+const trackRow = (t, i) => {
+  const img = t.cover_url || t.cover;
+  const playing = current && current.title === t.title && current.artist === t.artist;
+  return `<div class="item${playing ? ' playing' : ''}" data-i="${i}">
+  ${img ? `<img loading="lazy" src="${esc(img)}" alt="">` : `<div class="ph">${icon('note')}</div>`}
   <div class="m"><div class="t">${esc(t.title)}</div><div class="a">${esc(t.artist)}${t.album ? ' · ' + esc(t.album) : ''}</div></div>
-  <div class="d">${t.stream_url ? '●' : ''} ${t.duration ? fmt(t.duration) : ''}</div></div>`;
-
+  <div class="d">${t.stream_url ? '<span class="dot" title="Lokal vorhanden"></span>' : ''}${t.duration ? fmt(t.duration) : ''}</div></div>`;
+};
 function bindList(el, tracks) {
   el.onclick = e => { const r = e.target.closest('.item'); if (r) play(tracks, +r.dataset.i); };
 }
+const greeting = () => { const h = new Date().getHours(); return h < 11 ? 'Guten Morgen' : h < 18 ? 'Guten Tag' : 'Guten Abend'; };
 
-/* ---------- Entdecken ---------- */
+/* ---------- Start / Entdecken ---------- */
 let discoverCache = null;
 async function loadDiscover() {
   const v = $('#discover-view');
@@ -40,12 +47,15 @@ async function loadDiscover() {
   try {
     discoverCache = discoverCache || await api('/api/discover');
     const d = discoverCache;
-    v.innerHTML = `<h1>Entdecken</h1><h2>Neuerscheinungen</h2>
+    v.innerHTML = `<h1>${greeting()}</h1>
+      <div class="quick" id="quick">${d.charts.slice(0, 6).map((t, i) => `<div class="q" data-i="${i}"><img src="${esc(t.cover_url)}" alt=""><span>${esc(t.title)}</span></div>`).join('')}</div>
+      <h2>Neuerscheinungen</h2>
       <div class="hscroll" id="rel">${d.releases.map(a => `<div class="card" data-id="${a.id}"><img loading="lazy" src="${esc(a.cover_url)}" alt=""><div class="t">${esc(a.title)}</div><div class="a">${esc(a.artist)}</div></div>`).join('')}</div>
       <h2>Charts</h2>
       <div class="hscroll" id="chart">${d.charts.map((t, i) => `<div class="card" data-i="${i}"><img loading="lazy" src="${esc(t.cover_url)}" alt=""><div class="t">${esc(t.title)}</div><div class="a">${esc(t.artist)}</div></div>`).join('')}</div>`;
     $('#rel').onclick = e => { const c = e.target.closest('.card'); if (c) openAlbum(c.dataset.id); };
     $('#chart').onclick = e => { const c = e.target.closest('.card'); if (c) play(d.charts, +c.dataset.i); };
+    $('#quick').onclick = e => { const c = e.target.closest('.q'); if (c) play(d.charts, +c.dataset.i); };
   } catch (e) { v.innerHTML = `<div class="empty">Fehler: ${esc(e.message)}</div>`; }
 }
 async function openAlbum(id) {
@@ -53,8 +63,8 @@ async function openAlbum(id) {
   v.innerHTML = '<div class="empty">Lade…</div>';
   try {
     const a = await api('/api/album/' + id);
-    v.innerHTML = `<button class="back">← Zurück</button>
-      <div class="album-head"><img src="${esc(a.cover_url)}" alt=""><div><h1>${esc(a.title)}</h1><div class="a" style="color:var(--dim)">${esc(a.artist)} ${a.year ? '· ' + a.year : ''}</div></div></div>
+    v.innerHTML = `<button class="back">${icon('back')} Zurück</button>
+      <div class="album-head"><img src="${esc(a.cover_url)}" alt=""><div><h1>${esc(a.title)}</h1><div class="sub">${esc(a.artist)}${a.year ? ' · ' + a.year : ''}</div></div></div>
       <div class="list" id="album-list">${a.tracks.map(trackRow).join('')}</div>`;
     v.querySelector('.back').onclick = loadDiscover;
     bindList($('#album-list'), a.tracks);
@@ -80,20 +90,37 @@ $('#search-input').oninput = e => {
 async function loadLibrary() {
   try { libCache = (await api('/api/library')).tracks; renderLib(); } catch (e) { toast(e.message); }
 }
-function renderLib() {
+function visibleLib() {
   const q = $('#lib-filter').value.toLowerCase();
-  const list = libCache.filter(t => `${t.title} ${t.artist} ${t.album}`.toLowerCase().includes(q));
-  $('#lib-list').innerHTML = list.length ? list.map(trackRow).join('') : '<div class="empty">Keine lokalen Tracks. Leg MP3s in ./songs/ oder spiel was aus Entdecken/Suche ab.</div>';
+  const l = libCache.filter(t => `${t.title} ${t.artist} ${t.album}`.toLowerCase().includes(q));
+  const by = {
+    az: (a, b) => a.artist.localeCompare(b.artist) || a.title.localeCompare(b.title),
+    plays: (a, b) => (b.play_count || 0) - (a.play_count || 0),
+    new: (a, b) => libCache.indexOf(b) - libCache.indexOf(a),
+  }[sortMode];
+  return l.sort(by);
+}
+function renderLib() {
+  const list = visibleLib();
+  $('#lib-list').innerHTML = list.length ? list.map(trackRow).join('') : '<div class="empty">Keine lokalen Tracks.<br>Leg MP3s in ./songs/ oder spiel etwas aus Start/Suche ab.</div>';
   bindList($('#lib-list'), list);
 }
 $('#lib-filter').oninput = renderLib;
-$('#shuffle-btn').onclick = () => {
-  if (!libCache.length) return;
-  const s = [...libCache].sort(() => Math.random() - .5);
-  play(s, 0);
+$('#sort-chips').onclick = e => {
+  const c = e.target.closest('.chip'); if (!c) return;
+  document.querySelectorAll('#sort-chips .chip').forEach(x => x.classList.toggle('active', x === c));
+  sortMode = c.dataset.sort; renderLib();
 };
+$('#shuffle-btn').onclick = () => {
+  const l = visibleLib(); if (!l.length) return;
+  play(l.sort(() => Math.random() - .5), 0);
+};
+$('#play-all-btn').onclick = () => { const l = visibleLib(); if (l.length) play(l, 0); };
 
 /* ---------- Player ---------- */
+const setPlayIcon = paused => document.querySelectorAll('#p-play use,#f-play use')
+  .forEach(u => u.setAttribute('href', paused ? '#i-play' : '#i-pause'));
+
 async function play(tracks, i) {
   queue = tracks; qi = i;
   const t = tracks[i];
@@ -117,31 +144,39 @@ async function play(tracks, i) {
   loadLyrics(t);
 }
 function updateUI(t) {
-  $('#p-title').textContent = t.title; $('#p-artist').textContent = t.artist;
-  $('#p-cover').src = t.cover_url || t.cover || BLANK;
-  $('#lyrics-title').textContent = `${t.title} – ${t.artist}`;
+  const art = t.cover_url || t.cover || BLANK;
+  $('#player').hidden = false;
+  $('#p-title').textContent = $('#f-title').textContent = t.title;
+  $('#p-artist').textContent = $('#f-artist').textContent = t.artist;
+  $('#p-cover').src = $('#f-cover').src = art;
+  $('#lyrics-title').textContent = `${t.title} · ${t.artist}`;
   document.title = `${t.title} · ${t.artist}`;
+  document.querySelectorAll('.item').forEach(el => el.classList.remove('playing'));
   if ('mediaSession' in navigator) {
-    const art = t.cover_url || t.cover;
+    const a = t.cover_url || t.cover;
     navigator.mediaSession.metadata = new MediaMetadata({ title: t.title, artist: t.artist, album: t.album || '',
-      artwork: art ? [{ src: new URL(art, location.href).href, sizes: '512x512' }] : [] });
+      artwork: a ? [{ src: new URL(a, location.href).href, sizes: '512x512' }] : [] });
   }
 }
 const next = () => { if (qi + 1 < queue.length) play(queue, qi + 1); };
 const prev = () => { if (audio.currentTime > 3 || qi <= 0) audio.currentTime = 0; else play(queue, qi - 1); };
-$('#p-next').onclick = next; $('#p-prev').onclick = prev;
-$('#p-play').onclick = () => audio.paused ? audio.play() : audio.pause();
+const toggle = () => audio.paused ? audio.play() : audio.pause();
+$('#f-next').onclick = next; $('#f-prev').onclick = prev;
+$('#f-play').onclick = toggle;
+$('#p-play').onclick = e => { e.stopPropagation(); toggle(); };
 audio.onplay = audio.onpause = () => {
-  $('#p-play').textContent = audio.paused ? '▶' : '⏸';
+  setPlayIcon(audio.paused);
   if ('mediaSession' in navigator) navigator.mediaSession.playbackState = audio.paused ? 'paused' : 'playing';
 };
-let counted = false;
+let counted = false, seeking = false;
 audio.onloadstart = () => counted = false;
 audio.onended = next;
 audio.ontimeupdate = () => {
   const d = audio.duration || 0;
-  $('#p-cur').textContent = fmt(audio.currentTime); $('#p-dur').textContent = fmt(d);
-  if (d && !seeking) $('#p-seek').value = audio.currentTime / d * 1000;
+  $('#f-cur').textContent = fmt(audio.currentTime); $('#f-dur').textContent = fmt(d);
+  const pct = d ? audio.currentTime / d * 100 : 0;
+  $('#p-prog').style.width = pct + '%';
+  if (!seeking) { const s = $('#f-seek'); s.value = pct * 10; s.style.setProperty('--v', pct + '%'); }
   if (!counted && audio.currentTime > 30 && current?.stream_url) {      // zählt als "gespielt"
     counted = true;
     const id = current.id && current.filename ? current.id : current.localId;
@@ -151,9 +186,11 @@ audio.ontimeupdate = () => {
   if ('mediaSession' in navigator && d && navigator.mediaSession.setPositionState)
     try { navigator.mediaSession.setPositionState({ duration: d, position: audio.currentTime, playbackRate: audio.playbackRate }); } catch (e) {}
 };
-let seeking = false;
-$('#p-seek').oninput = e => { seeking = true; $('#p-cur').textContent = fmt(e.target.value / 1000 * audio.duration); };
-$('#p-seek').onchange = e => { if (audio.duration) audio.currentTime = e.target.value / 1000 * audio.duration; seeking = false; };
+$('#f-seek').oninput = e => {
+  seeking = true; e.target.style.setProperty('--v', e.target.value / 10 + '%');
+  $('#f-cur').textContent = fmt(e.target.value / 1000 * (audio.duration || 0));
+};
+$('#f-seek').onchange = e => { if (audio.duration) audio.currentTime = e.target.value / 1000 * audio.duration; seeking = false; };
 if ('mediaSession' in navigator) {
   const ms = navigator.mediaSession;
   ms.setActionHandler('play', () => audio.play());
@@ -164,6 +201,10 @@ if ('mediaSession' in navigator) {
   ms.setActionHandler('seekbackward', e => { audio.currentTime -= e.seekOffset || 10; });
   ms.setActionHandler('seekforward', e => { audio.currentTime += e.seekOffset || 10; });
 }
+
+/* Vollbild-Player */
+$('#p-open').onclick = () => { $('#full').hidden = false; };
+$('#f-close').onclick = () => { $('#full').hidden = true; };
 
 /* ---------- Lyrics ---------- */
 async function loadLyrics(t) {
@@ -181,7 +222,7 @@ async function loadLyrics(t) {
       $('#lyrics-body').className = 'plain';
       $('#lyrics-body').innerHTML = d.plain.split('\n').map(l => `<p>${esc(l) || '&nbsp;'}</p>`).join('');
     } else $('#lyrics-body').innerHTML = '<p>Keine Lyrics gefunden.</p>';
-  } catch (e) { $('#lyrics-body').innerHTML = `<p>Lyrics-Fehler: ${esc(e.message)}</p>`; }
+  } catch (e) { $('#lyrics-body').className = 'plain'; $('#lyrics-body').innerHTML = `<p>Lyrics-Fehler: ${esc(e.message)}</p>`; }
 }
 function highlightLyric() {
   if (!lyrics.length || $('#lyrics-panel').hidden) return;
@@ -195,7 +236,7 @@ function highlightLyric() {
   if (el) { el.classList.add('on'); el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
 }
 $('#lyrics-body').onclick = e => { const p = e.target.closest('[data-i]'); if (p && lyrics[p.dataset.i]) audio.currentTime = lyrics[p.dataset.i].t; };
-$('#p-lyrics').onclick = () => { const p = $('#lyrics-panel'); p.hidden = !p.hidden; lyricIdx = -1; highlightLyric(); };
+$('#f-lyrics').onclick = () => { $('#lyrics-panel').hidden = false; lyricIdx = -1; highlightLyric(); };
 $('#lyrics-close').onclick = () => $('#lyrics-panel').hidden = true;
 
 /* ---------- Start ---------- */

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0b0d0c">
+<meta name="theme-color" content="#121212">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="/manifest.json">
@@ -13,45 +13,95 @@
 <title>Meine Musik</title>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-home" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2.7 2.5 10v11.3h7.2v-6.6h4.6v6.6h7.2V10z"/></symbol>
+  <symbol id="i-home-o" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M4.5 10.9 12 5l7.5 5.9v8.4h-4.2v-6h-6.6v6H4.5z"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5.5 5.5"/></g></symbol>
+  <symbol id="i-lib" viewBox="0 0 24 24"><path fill="currentColor" d="M3.5 3h2.2v18H3.5zm5.2 0h2.2v18H8.7zm4.7 1.2 2.1-.6 4.5 17-2.1.6z"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" d="M7.5 4.2v15.6a.8.8 0 0 0 1.2.7l13-7.8a.8.8 0 0 0 0-1.4l-13-7.8a.8.8 0 0 0-1.2.7z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path fill="currentColor" d="M5.5 3.5h4.2v17H5.5zm8.8 0h4.2v17h-4.2z"/></symbol>
+  <symbol id="i-prev" viewBox="0 0 24 24"><path fill="currentColor" d="M5 4h2.2v16H5zm14 .9v14.2a.7.7 0 0 1-1.1.6L8 13a.7.7 0 0 1 0-1.2l9.9-6.9a.7.7 0 0 1 1.1.6z"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path fill="currentColor" d="M16.8 4H19v16h-2.2zM5 4.9v14.2a.7.7 0 0 0 1.1.6L16 13a.7.7 0 0 0 0-1.2L6.1 4.9A.7.7 0 0 0 5 4.9z"/></symbol>
+  <symbol id="i-shuffle" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18h3.5c2 0 3.2-1 4.4-2.8l2.2-3.4C14.3 10 15.5 9 17.5 9H21m0 0-3-3m3 3-3 3M3 6h3.5c1.4 0 2.4.5 3.3 1.5M21 18h-3.5c-1.4 0-2.4-.5-3.3-1.5M21 18l-3-3m3 3-3 3"/></g></symbol>
+  <symbol id="i-lyrics" viewBox="0 0 24 24"><path fill="currentColor" d="M3.5 5h17v2h-17zm0 5.5h17v2h-17zm0 5.5h10v2h-10z"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="m5 9 7 7 7-7"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="m15 5-7 7 7 7"/></symbol>
+  <symbol id="i-note" viewBox="0 0 24 24"><path fill="currentColor" d="M9 3v12.6A3.5 3.5 0 1 0 11 18.8V8h8V3z"/></symbol>
+</svg>
+
 <main id="main">
-  <section id="tab-discover" class="tab active">
-    <div id="discover-view"></div>
-  </section>
+  <section id="tab-discover" class="tab active"><div id="discover-view"></div></section>
+
   <section id="tab-search" class="tab">
-    <input id="search-input" type="search" placeholder="Songs, Artists, Alben suchen…" autocomplete="off">
+    <h1>Suche</h1>
+    <div class="searchbox">
+      <svg class="ic"><use href="#i-search"/></svg>
+      <input id="search-input" type="search" placeholder="Was möchtest du hören?" autocomplete="off">
+    </div>
     <div id="search-results" class="list"></div>
   </section>
+
   <section id="tab-library" class="tab">
-    <div class="row">
-      <input id="lib-filter" type="search" placeholder="Bibliothek filtern…" autocomplete="off">
-      <button id="shuffle-btn" class="pill">🔀 Shuffle</button>
+    <h1>Deine Bibliothek</h1>
+    <div class="chips" id="sort-chips">
+      <button class="chip active" data-sort="az">A–Z</button>
+      <button class="chip" data-sort="plays">Meist gespielt</button>
+      <button class="chip" data-sort="new">Zuletzt hinzugefügt</button>
+    </div>
+    <div class="lib-tools">
+      <div class="searchbox small"><svg class="ic"><use href="#i-search"/></svg><input id="lib-filter" type="search" placeholder="In Bibliothek suchen" autocomplete="off"></div>
+      <button id="shuffle-btn" class="shuffle" aria-label="Zufällig abspielen"><svg class="ic"><use href="#i-shuffle"/></svg></button>
+      <button id="play-all-btn" class="playall" aria-label="Alle abspielen"><svg class="ic"><use href="#i-play"/></svg></button>
     </div>
     <div id="lib-list" class="list"></div>
   </section>
 </main>
 
+<!-- Mini-Player -->
+<div id="player" hidden>
+  <div id="loading" hidden><span class="spinner"></span> Track wird vorbereitet…</div>
+  <div class="p-row" id="p-open">
+    <img id="p-cover" alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">
+    <div class="p-meta"><div id="p-title"></div><div id="p-artist"></div></div>
+    <button id="p-play" class="ctl" aria-label="Play/Pause"><svg class="ic"><use href="#i-play"/></svg></button>
+  </div>
+  <div class="p-prog"><i id="p-prog"></i></div>
+</div>
+
+<!-- Vollbild-Player -->
+<div id="full" class="full" hidden>
+  <div class="f-head">
+    <button id="f-close" class="ctl" aria-label="Schließen"><svg class="ic"><use href="#i-down"/></svg></button>
+    <span>Wiedergabe</span><span class="sp"></span>
+  </div>
+  <img id="f-cover" alt="">
+  <div class="f-meta"><div id="f-title"></div><div id="f-artist"></div></div>
+  <div class="f-seek">
+    <input id="f-seek" type="range" min="0" max="1000" value="0">
+    <div class="times"><span id="f-cur">0:00</span><span id="f-dur">0:00</span></div>
+  </div>
+  <div class="f-ctl">
+    <button id="f-lyrics" class="ctl" aria-label="Lyrics"><svg class="ic"><use href="#i-lyrics"/></svg></button>
+    <button id="f-prev" class="ctl" aria-label="Zurück"><svg class="ic big"><use href="#i-prev"/></svg></button>
+    <button id="f-play" class="ctl round" aria-label="Play/Pause"><svg class="ic big"><use href="#i-play"/></svg></button>
+    <button id="f-next" class="ctl" aria-label="Weiter"><svg class="ic big"><use href="#i-next"/></svg></button>
+    <span class="ctl ghost"></span>
+  </div>
+</div>
+
+<!-- Lyrics -->
 <div id="lyrics-panel" hidden>
-  <div class="lyrics-head"><b id="lyrics-title"></b><button id="lyrics-close" class="icon">✕</button></div>
+  <div class="lyrics-head">
+    <button id="lyrics-close" class="ctl" aria-label="Schließen"><svg class="ic"><use href="#i-down"/></svg></button>
+    <div><b id="lyrics-title"></b></div>
+  </div>
   <div id="lyrics-body"></div>
 </div>
 
-<div id="player">
-  <div id="loading" hidden><span class="spinner"></span> Track wird vorbereitet…</div>
-  <div class="p-top">
-    <img id="p-cover" alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">
-    <div class="p-meta"><div id="p-title">Nichts ausgewählt</div><div id="p-artist"></div></div>
-    <button id="p-lyrics" class="icon" title="Lyrics">🎤</button>
-    <button id="p-prev" class="icon">⏮</button>
-    <button id="p-play" class="icon big">▶</button>
-    <button id="p-next" class="icon">⏭</button>
-  </div>
-  <div class="p-bar"><span id="p-cur">0:00</span><input id="p-seek" type="range" min="0" max="1000" value="0"><span id="p-dur">0:00</span></div>
-</div>
-
 <nav id="tabs">
-  <button data-tab="discover" class="active"><i>🧭</i>Entdecken</button>
-  <button data-tab="search"><i>🔍</i>Suche</button>
-  <button data-tab="library"><i>🎵</i>Bibliothek</button>
+  <button data-tab="discover" class="active"><svg class="ic"><use href="#i-home"/></svg>Start</button>
+  <button data-tab="search"><svg class="ic"><use href="#i-search"/></svg>Suche</button>
+  <button data-tab="library"><svg class="ic"><use href="#i-lib"/></svg>Bibliothek</button>
 </nav>
 <audio id="audio" preload="metadata"></audio>
 <script src="/app.js"></script>
