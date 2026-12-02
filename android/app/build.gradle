@@ -7,7 +7,7 @@ android {
         applicationId "de.ghettoblaster.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode (project.findProperty('appVersionCode') ?: '1').toString().toInteger()
+        versionCode = (project.findProperty('appVersionCode') ?: '1').toString().toInteger()
         versionName "1.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
