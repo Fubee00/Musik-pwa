@@ -42,6 +42,7 @@ button:active{transform:scale(.97)}
   <div class="hint">Tailscale-IP (100.x.y.z) oder MagicDNS-Name, jeweils mit Port, z. B. <b>mein-pc.tailnet-name.ts.net:8000</b>. Tailscale muss auf dem Handy laufen.</div>
 </form>
 <div id="msg"></div>
+<button type="button" id="skip" class="ghost" hidden>Überspringen</button>
 
 <script>
 (() => {
@@ -56,6 +57,7 @@ button:active{transform:scale(.97)}
     try { await fetch(u + '/manifest.json', { mode: 'no-cors', signal: c.signal, cache: 'no-store' }); return true; }
     catch (e) { return false; } finally { clearTimeout(t); }
   }
+  let skipped = false;
   function open(u) { set(u); say('Verbunden. Lade…', 'ok', true); location.replace(u + '/'); }
   function form(prefill, err) {
     $('#form').hidden = false; $('#url').value = prefill.replace(/^http:\/\//, '');
@@ -72,9 +74,13 @@ button:active{transform:scale(.97)}
 
   const reset = new URLSearchParams(location.search).has('reset');
   const saved = get();
+  if (saved) {   // Überspringen: Prüfung auslassen und direkt die gespeicherte Adresse öffnen
+    $('#skip').hidden = false;
+    $('#skip').addEventListener('click', () => { skipped = true; open(saved); });
+  }
   if (saved && !reset) {
     say('Verbinde mit ' + saved + '…', '', true);
-    reach(saved).then(ok => ok ? open(saved) : form(saved, 'Server nicht erreichbar. Tailscale an? Server läuft?'));
+    reach(saved).then(ok => { if (skipped) return; ok ? open(saved) : form(saved, 'Server nicht erreichbar. Tailscale an? Server läuft?'); });
   } else form(saved, '');
 })();
 </script>
