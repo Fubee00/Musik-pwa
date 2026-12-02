@@ -5,3 +5,4 @@ songs/*
 covers/*
 !covers/.gitkeep
 library.json
+node_modules/

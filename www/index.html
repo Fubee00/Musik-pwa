@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0221">
+<title>Ghettoblaster</title>
+<style>
+:root{--pink:#ff2a9d;--cyan:#19e6ff;--yellow:#ffd23f;--dim:#9a86c4;--line:#3a1a6e}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:linear-gradient(#0b0221,#1a0541 55%,#2a0a4a);color:#f6ecff;font:16px/1.45 system-ui,-apple-system,Roboto,sans-serif}
+body{display:flex;flex-direction:column;justify-content:center;padding:max(24px,env(safe-area-inset-top)) 24px max(24px,env(safe-area-inset-bottom))}
+.sun{position:fixed;top:-60px;right:0;width:170px;height:170px;border-radius:50%;opacity:.5;pointer-events:none;
+ background:linear-gradient(#ffd23f,#ff7a3d 45%,#ff2a9d);
+ -webkit-mask-image:linear-gradient(#000 0 52%,#0000 52% 56%,#000 56% 64%,#0000 64% 70%,#000 70% 77%,#0000 77% 83%,#000 83% 89%,#0000 89% 94%,#000 94%)}
+h1{font:900 italic 28px/1.1 "Arial Black",Impact,system-ui,sans-serif;text-transform:uppercase;margin:0 0 6px;color:#fff;text-shadow:0 0 6px var(--pink),0 0 18px #ff2a9d88}
+p{color:var(--dim);margin:0 0 22px;font-size:14px}
+label{display:block;font:800 italic 12px "Arial Black",system-ui,sans-serif;letter-spacing:2px;text-transform:uppercase;color:var(--cyan);margin-bottom:8px}
+input{width:100%;height:50px;border-radius:999px;border:1.5px solid var(--line);background:#ffffff0f;color:#fff;font:inherit;padding:0 18px;outline:0}
+input:focus{border-color:var(--cyan);box-shadow:0 0 14px #19e6ff55}
+button{width:100%;height:50px;margin-top:14px;border:0;border-radius:999px;font:800 14px system-ui,sans-serif;letter-spacing:1px;text-transform:uppercase;color:#1a0533;background:linear-gradient(135deg,var(--yellow),var(--pink));box-shadow:0 0 18px #ff2a9d88}
+button.ghost{background:none;color:var(--cyan);border:1.5px solid var(--cyan);box-shadow:none}
+button:active{transform:scale(.97)}
+#msg{min-height:22px;margin-top:14px;font-size:14px}
+.err{color:#ff7aa8}.ok{color:var(--cyan)}
+.hint{margin-top:22px;font-size:12px;color:var(--dim)}
+.spin{display:inline-block;width:12px;height:12px;border:2px solid #19e6ff44;border-top-color:var(--cyan);border-radius:50%;animation:s .8s linear infinite;vertical-align:-2px;margin-right:6px}
+@keyframes s{to{transform:rotate(360deg)}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="sun"></div>
+<h1>Ghettoblaster</h1>
+<p>Verbindet sich mit deinem Server im Heimnetz, auch von unterwegs über Tailscale.</p>
+
+<form id="form" hidden>
+  <label for="url">Server-Adresse</label>
+  <input id="url" type="text" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="100.x.y.z:8000">
+  <button type="submit" id="go">Verbinden</button>
+  <button type="button" id="force" class="ghost" hidden>Trotzdem speichern</button>
+  <div class="hint">Tailscale-IP (100.x.y.z) oder MagicDNS-Name, jeweils mit Port, z. B. <b>mein-pc.tailnet-name.ts.net:8000</b>. Tailscale muss auf dem Handy laufen.</div>
+</form>
+<div id="msg"></div>
+
+<script>
+(() => {
+  const KEY = 'gb_server';
+  const $ = s => document.querySelector(s);
+  const get = () => { try { return localStorage.getItem(KEY) || ''; } catch (e) { return ''; } };
+  const set = v => { try { localStorage.setItem(KEY, v); } catch (e) {} };
+  const norm = u => { u = u.trim(); if (!u) return ''; if (!/^https?:\/\//i.test(u)) u = 'http://' + u; return u.replace(/\/+$/, ''); };
+  const say = (t, cls, spin) => { $('#msg').innerHTML = (spin ? '<span class="spin"></span>' : '') + t; $('#msg').className = cls || ''; };
+  async function reach(u) {
+    const c = new AbortController(), t = setTimeout(() => c.abort(), 6000);
+    try { await fetch(u + '/manifest.json', { mode: 'no-cors', signal: c.signal, cache: 'no-store' }); return true; }
+    catch (e) { return false; } finally { clearTimeout(t); }
+  }
+  function open(u) { set(u); say('Verbunden. Lade…', 'ok', true); location.replace(u + '/'); }
+  function form(prefill, err) {
+    $('#form').hidden = false; $('#url').value = prefill.replace(/^http:\/\//, '');
+    $('#force').hidden = !err; say(err || '', 'err');
+  }
+  async function connect(raw, forced) {
+    const u = norm(raw); if (!u) return say('Bitte eine Adresse eingeben.', 'err');
+    $('#go').disabled = true; say('Prüfe ' + u + '…', '', true);
+    if (forced || await reach(u)) open(u);
+    else { $('#go').disabled = false; form(u, 'Server nicht erreichbar. Läuft Tailscale auf dem Handy und der Server auf dem PC (Port stimmt)?'); }
+  }
+  $('#form').addEventListener('submit', e => { e.preventDefault(); connect($('#url').value); });
+  $('#force').addEventListener('click', () => connect($('#url').value, true));
+
+  const reset = new URLSearchParams(location.search).has('reset');
+  const saved = get();
+  if (saved && !reset) {
+    say('Verbinde mit ' + saved + '…', '', true);
+    reach(saved).then(ok => ok ? open(saved) : form(saved, 'Server nicht erreichbar. Tailscale an? Server läuft?'));
+  } else form(saved, '');
+})();
+</script>
+</body>
+</html>

@@ -295,6 +295,14 @@ $('#f-lyrics').onclick = e => {
 /* Header kompakt beim Scrollen */
 addEventListener('scroll', () => document.body.classList.toggle('compact', scrollY > 24), { passive: true });
 
+/* ---------- Android-App: Server-Adresse ändern (lange auf den Header tippen) ---------- */
+if (/GhettoblasterApp/.test(navigator.userAgent)) {
+  let lp;
+  const brand = $('.brand');
+  brand.addEventListener('touchstart', () => { lp = setTimeout(() => { location.href = 'https://localhost/?reset=1'; }, 900); }, { passive: true });
+  ['touchend', 'touchmove', 'touchcancel'].forEach(ev => brand.addEventListener(ev, () => clearTimeout(lp), { passive: true }));
+}
+
 /* ---------- Start ---------- */
 loadDiscover();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});

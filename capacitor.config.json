@@ -1,0 +1,20 @@
+{
+  "appId": "de.ghettoblaster.app",
+  "appName": "Ghettoblaster",
+  "webDir": "www",
+  "backgroundColor": "#0b0221",
+  "server": {
+    "cleartext": true,
+    "allowNavigation": ["*"]
+  },
+  "android": {
+    "allowMixedContent": true,
+    "appendUserAgent": "GhettoblasterApp"
+  },
+  "plugins": {
+    "SystemBars": {
+      "style": "DARK",
+      "insetsHandling": "native"
+    }
+  }
+}
