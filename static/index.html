@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#121212">
+<meta name="theme-color" content="#0c0c0e">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="/manifest.json">
 <link rel="apple-touch-icon" href="/icon-192.png">
 <link rel="icon" href="/icon-192.png">
 <link rel="stylesheet" href="/style.css">
-<title>Meine Musik</title>
+<title>Ghettoblaster</title>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -30,6 +30,10 @@
 </svg>
 
 <main id="main">
+  <header class="brand">
+    <svg viewBox="0 0 40 40" aria-hidden="true"><rect x="2" y="10" width="36" height="24" rx="3" fill="#2b2b31" stroke="#cfd3da" stroke-width="2"/><path d="M10 10V5h20v5" fill="none" stroke="#cfd3da" stroke-width="2.4" stroke-linecap="round"/><circle cx="11" cy="22" r="6" fill="#0c0c0e" stroke="#ff6a13" stroke-width="2"/><circle cx="29" cy="22" r="6" fill="#0c0c0e" stroke="#ff6a13" stroke-width="2"/><circle cx="11" cy="22" r="2" fill="#ff6a13"/><circle cx="29" cy="22" r="2" fill="#ff6a13"/><rect x="16" y="16" width="8" height="6" fill="#ffb000"/></svg>
+    <b>Ghettoblaster</b><i class="led"></i>
+  </header>
   <section id="tab-discover" class="tab active"><div id="discover-view"></div></section>
 
   <section id="tab-search" class="tab">
@@ -74,8 +78,10 @@
     <button id="f-close" class="ctl" aria-label="Schließen"><svg class="ic"><use href="#i-down"/></svg></button>
     <span>Wiedergabe</span><span class="sp"></span>
   </div>
-  <img id="f-cover" alt="">
-  <div class="f-meta"><div id="f-title"></div><div id="f-artist"></div></div>
+  <div class="tape"><img id="f-cover" alt=""></div>
+  <div class="window"><span class="reel"></span><span class="reel"></span></div>
+  <canvas id="eq" width="360" height="34"></canvas>
+  <div class="f-lcd"><div id="f-title"></div><div id="f-artist"></div></div>
   <div class="f-seek">
     <input id="f-seek" type="range" min="0" max="1000" value="0">
     <div class="times"><span id="f-cur">0:00</span><span id="f-dur">0:00</span></div>

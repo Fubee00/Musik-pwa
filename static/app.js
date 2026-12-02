@@ -166,6 +166,7 @@ $('#f-play').onclick = toggle;
 $('#p-play').onclick = e => { e.stopPropagation(); toggle(); };
 audio.onplay = audio.onpause = () => {
   setPlayIcon(audio.paused);
+  document.body.classList.toggle('playing', !audio.paused);
   if ('mediaSession' in navigator) navigator.mediaSession.playbackState = audio.paused ? 'paused' : 'playing';
 };
 let counted = false, seeking = false;
@@ -201,6 +202,25 @@ if ('mediaSession' in navigator) {
   ms.setActionHandler('seekbackward', e => { audio.currentTime -= e.seekOffset || 10; });
   ms.setActionHandler('seekforward', e => { audio.currentTime += e.seekOffset || 10; });
 }
+
+/* Pegelanzeige (rein dekorativ, bewusst ohne WebAudio -> Lockscreen-Wiedergabe bleibt stabil) */
+const eq = $('#eq'), ectx = eq.getContext('2d'), BARS = 16, lvl = new Array(BARS).fill(0);
+function drawEq(ts) {
+  requestAnimationFrame(drawEq);
+  if ($('#full').hidden) return;
+  const w = eq.width, h = eq.height, bw = w / BARS, segs = 7, sh = h / segs;
+  ectx.clearRect(0, 0, w, h);
+  for (let i = 0; i < BARS; i++) {
+    const target = audio.paused ? 0 : (0.25 + 0.75 * Math.abs(Math.sin(ts / 260 + i * 1.7) * Math.cos(ts / 410 + i * 0.6))) * (1 - i / BARS * 0.35);
+    lvl[i] += (target - lvl[i]) * 0.25;
+    const on = Math.round(lvl[i] * segs);
+    for (let k = 0; k < segs; k++) {
+      ectx.fillStyle = k < on ? (k > segs - 3 ? '#e8272a' : k > segs - 5 ? '#ffb000' : '#ff6a13') : '#1d1d22';
+      ectx.fillRect(i * bw + 2, h - (k + 1) * sh + 1, bw - 4, sh - 2);
+    }
+  }
+}
+requestAnimationFrame(drawEq);
 
 /* Vollbild-Player */
 $('#p-open').onclick = () => { $('#full').hidden = false; };
