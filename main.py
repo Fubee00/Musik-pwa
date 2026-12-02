@@ -136,6 +136,11 @@ def cover_of(o: dict) -> str:
     return o.get("cover_xl") or o.get("cover_big") or o.get("cover_medium") or o.get("cover") or ""
 
 
+def cover_small_of(o: dict) -> str:
+    """Kleineres Bild für Karten/Listen (spart Datenvolumen)."""
+    return o.get("cover_medium") or o.get("cover_big") or o.get("cover") or o.get("cover_xl") or ""
+
+
 def norm_track(t: dict, album: Optional[dict] = None) -> dict:
     alb = t.get("album") or album or {}
     return {
@@ -144,6 +149,7 @@ def norm_track(t: dict, album: Optional[dict] = None) -> dict:
         "artist": (t.get("artist") or {}).get("name", ""),
         "album": alb.get("title", ""),
         "cover_url": cover_of(alb),
+        "cover_small": cover_small_of(alb),
         "duration": t.get("duration", 0),
     }
 
@@ -154,6 +160,7 @@ def norm_album(a: dict) -> dict:
         "title": a.get("title"),
         "artist": (a.get("artist") or {}).get("name", ""),
         "cover_url": cover_of(a),
+        "cover_small": cover_small_of(a),
     }
 
 
@@ -179,7 +186,7 @@ def album(album_id: int):
     info = norm_album(a)
     tracks = [norm_track(t, a) for t in a.get("tracks", {}).get("data", [])]
     for t in tracks:
-        t["album"], t["cover_url"] = info["title"], info["cover_url"]
+        t["album"], t["cover_url"], t["cover_small"] = info["title"], info["cover_url"], info["cover_small"]
         t["artist"] = t["artist"] or info["artist"]
     return {**info, "year": (a.get("release_date") or "")[:4], "tracks": tracks}
 

@@ -26,6 +26,7 @@
   <symbol id="i-lyrics" viewBox="0 0 24 24"><path fill="currentColor" d="M3.5 5h17v2h-17zm0 5.5h17v2h-17zm0 5.5h10v2h-10z"/></symbol>
   <symbol id="i-down" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="m5 9 7 7 7-7"/></symbol>
   <symbol id="i-back" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="m15 5-7 7 7 7"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
   <symbol id="i-note" viewBox="0 0 24 24"><path fill="currentColor" d="M9 3v12.6A3.5 3.5 0 1 0 11 18.8V8h8V3z"/></symbol>
 </svg>
 
@@ -68,6 +69,7 @@
     <img id="p-cover" alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">
     <div class="p-meta"><div id="p-title"></div><div id="p-artist"></div></div>
     <button id="p-play" class="ctl" aria-label="Play/Pause"><svg class="ic"><use href="#i-play"/></svg></button>
+    <button id="p-next" class="ctl small" aria-label="Nächster Track"><svg class="ic"><use href="#i-next"/></svg></button>
   </div>
   <div class="p-prog"><i id="p-prog"></i></div>
 </div>
@@ -78,8 +80,10 @@
     <button id="f-close" class="ctl" aria-label="Schließen"><svg class="ic"><use href="#i-down"/></svg></button>
     <span>Wiedergabe</span><span class="sp"></span>
   </div>
-  <div class="tape"><img id="f-cover" alt=""></div>
-  <div class="window"><span class="reel"></span><span class="reel"></span></div>
+  <div class="stage">
+    <img id="f-cover" alt="">
+    <div id="lyrics-body" class="lyr" aria-live="polite"></div>
+  </div>
   <canvas id="eq" width="360" height="34"></canvas>
   <div class="f-lcd"><div id="f-title"></div><div id="f-artist"></div></div>
   <div class="f-seek">
@@ -87,21 +91,12 @@
     <div class="times"><span id="f-cur">0:00</span><span id="f-dur">0:00</span></div>
   </div>
   <div class="f-ctl">
-    <button id="f-lyrics" class="ctl" aria-label="Lyrics"><svg class="ic"><use href="#i-lyrics"/></svg></button>
+    <button id="f-shuffle" class="ctl" aria-label="Zufällig" aria-pressed="false"><svg class="ic"><use href="#i-shuffle"/></svg></button>
     <button id="f-prev" class="ctl" aria-label="Zurück"><svg class="ic big"><use href="#i-prev"/></svg></button>
     <button id="f-play" class="ctl round" aria-label="Play/Pause"><svg class="ic big"><use href="#i-play"/></svg></button>
     <button id="f-next" class="ctl" aria-label="Weiter"><svg class="ic big"><use href="#i-next"/></svg></button>
-    <span class="ctl ghost"></span>
+    <button id="f-lyrics" class="ctl" aria-label="Lyrics ein/aus" aria-pressed="false"><svg class="ic"><use href="#i-lyrics"/></svg></button>
   </div>
-</div>
-
-<!-- Lyrics -->
-<div id="lyrics-panel" hidden>
-  <div class="lyrics-head">
-    <button id="lyrics-close" class="ctl" aria-label="Schließen"><svg class="ic"><use href="#i-down"/></svg></button>
-    <div><b id="lyrics-title"></b></div>
-  </div>
-  <div id="lyrics-body"></div>
 </div>
 
 <nav id="tabs">
