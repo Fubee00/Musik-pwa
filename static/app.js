@@ -305,7 +305,7 @@ function drawEq(ts) {
     lvl[i] += (target - lvl[i]) * 0.25;
     const on = Math.round(lvl[i] * segs);
     for (let k = 0; k < segs; k++) {
-      ectx.fillStyle = k < on ? (k > segs - 3 ? '#ffd23f' : k > segs - 5 ? '#ff2a9d' : '#19e6ff') : '#ffffff12';
+      ectx.fillStyle = k < on ? (k > segs - 3 ? '#ffd0e6' : k > segs - 5 ? '#ff4fa3' : '#7fdcff') : '#ffffff12';
       ectx.fillRect(i * bw + 2, h - (k + 1) * sh + 1, bw - 4, sh - 2);
     }
   }

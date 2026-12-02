@@ -2,7 +2,7 @@
   "appId": "de.ghettoblaster.app",
   "appName": "Ghettoblaster",
   "webDir": "www",
-  "backgroundColor": "#0b0221",
+  "backgroundColor": "#0d0820",
   "server": {
     "cleartext": true,
     "allowNavigation": ["*"]
